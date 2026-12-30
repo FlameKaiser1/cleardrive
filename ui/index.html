@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CLEARDRIVE — Windows C: Drive &amp; Duplicate Rescuer</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="chassis">
+    <!-- Machined Aluminum Corner Screws (Decorative Hardware Detail) -->
+    <span class="screw screw--tl" aria-hidden="true"></span>
+    <span class="screw screw--tr" aria-hidden="true"></span>
+    <span class="screw screw--bl" aria-hidden="true"></span>
+    <span class="screw screw--br" aria-hidden="true"></span>
+
+    <!-- ==================== TOP HARDWARE FACEPLATE ==================== -->
+    <header class="faceplate-header">
+      <div class="brand-cluster">
+        <img src="logo.png" alt="CLEARDRIVE" class="brand-logo-img" />
+        <div>
+          <div class="brand-title">CLEARDRIVE <span class="model-tag">MK-I · WIN</span></div>
+          <div class="brand-sub">C: Drive Rescuer &amp; Rust Duplicate Scanner</div>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <div class="led-pill" title="Scanner Engine: Czkawka CLI v12.0.2 (MIT License)">
+          <span class="led led--green" id="engineLed"></span>
+          <span id="engineStatusText">ENGINE READY</span>
+        </div>
+        <button type="button" class="hw-btn hw-btn--ghost" id="sfxToggleBtn" title="Toggle mechanical keycap click sounds">SFX: ON</button>
+        <button type="button" class="hw-btn hw-btn--ghost" id="trayBtn" title="Minimize CLEARDRIVE to Windows System Tray">TRAY</button>
+        <button type="button" class="hw-btn hw-btn--ghost" id="guideBtn">? GUIDE</button>
+        <button type="button" class="hw-btn hw-btn--metal" id="adminBtn">RESTART AS ADMIN</button>
+        <button type="button" class="hw-btn hw-btn--orange" id="masterScanBtn">SCAN C: DRIVE</button>
+      </div>
+    </header>
+
+    <!-- ==================== INSTRUMENT CLUSTER: ANALOG GAUGE + LCD READOUT ==================== -->
+    <section class="instrument-bay" aria-label="C: Drive Capacity Gauge and System Status">
+      <!-- Analog Pressure Dial -->
+      <div class="gauge-housing">
+        <div class="gauge-bezel">
+          <svg viewBox="0 0 240 148" class="analog-gauge" aria-label="C: Drive Storage Used Gauge">
+            <defs>
+              <linearGradient id="glassShine" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.22" />
+                <stop offset="55%" stop-color="#ffffff" stop-opacity="0.02" />
+                <stop offset="100%" stop-color="#000000" stop-opacity="0.28" />
+              </linearGradient>
+            </defs>
+            <!-- Dial Arc Track -->
+            <path d="M 28 126 A 92 92 0 0 1 212 126" fill="none" stroke="#2f343c" stroke-width="14" stroke-linecap="round" />
+            <!-- Safe Green Zone (0-70%) -->
+            <path d="M 28 126 A 92 92 0 0 1 174 52" fill="none" stroke="#45b86c" stroke-width="8" stroke-linecap="round" opacity="0.85" />
+            <!-- Warning Amber Zone (70-88%) -->
+            <path d="M 176 54 A 92 92 0 0 1 203 88" fill="none" stroke="#e8a427" stroke-width="8" stroke-linecap="round" opacity="0.9" />
+            <!-- Critical Red Zone (88-100%) -->
+            <path d="M 204 90 A 92 92 0 0 1 212 126" fill="none" stroke="#e54b35" stroke-width="8" stroke-linecap="round" opacity="0.95" />
+            <!-- Needle -->
+            <g id="gaugeNeedle" transform="rotate(-90 120 126)">
+              <line x1="120" y1="126" x2="120" y2="42" stroke="#f05a28" stroke-width="4" stroke-linecap="round" />
+              <circle cx="120" cy="126" r="10" fill="#d9d7d0" stroke="#444" stroke-width="2" />
+              <circle cx="120" cy="126" r="4" fill="#222" />
+            </g>
+            <!-- Labels -->
+            <text x="26" y="144" fill="#9ea4ae" font-size="10" font-family="IBM Plex Mono">0%</text>
+            <text x="108" y="24" fill="#9ea4ae" font-size="10" font-family="IBM Plex Mono">50%</text>
+            <text x="192" y="144" fill="#e54b35" font-size="10" font-family="IBM Plex Mono">100%</text>
+            <rect x="0" y="0" width="240" height="148" fill="url(#glassShine)" rx="12" pointer-events="none" />
+          </svg>
+          <div class="gauge-caption">
+            <span class="led" id="cHealthLed"></span>
+            <span id="cUsedPctText">--% USED ON C:</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recessed Smoked-Glass OLED Readout Screen -->
+      <div class="lcd-screen" aria-live="polite">
+        <div class="lcd-top">
+          <span class="lcd-label">LOCAL DISK (C:) TELEMETRY</span>
+          <span class="lcd-shield">SYSTEM SHIELD: LOCKED</span>
+        </div>
+
+        <div class="lcd-metrics">
+          <div class="lcd-stat">
+            <div class="lcd-stat__val" id="cFreeVal">-- GB</div>
+            <div class="lcd-stat__key">FREE SPACE</div>
+          </div>
+          <div class="lcd-stat">
+            <div class="lcd-stat__val" id="cTotalVal">-- GB</div>
+            <div class="lcd-stat__key">TOTAL C: DRIVE</div>
+          </div>
+          <div class="lcd-stat">
+            <div class="lcd-stat__val lcd-stat__val--amber" id="reclaimableVal">0.0 MB</div>
+            <div class="lcd-stat__key">SAFE TO CLEAN</div>
+          </div>
+          <div class="lcd-stat">
+            <div class="lcd-stat__val lcd-stat__val--mint" id="lifetimeVal">0.0 MB</div>
+            <div class="lcd-stat__key">LIFETIME RESCUED</div>
+          </div>
+        </div>
+
+        <div class="lcd-drives-strip" id="drivesStrip"></div>
+
+        <!-- Tactile OLED Live Scan Progress & Activity Bar -->
+        <div class="oled-loader" id="oledLoader" hidden aria-live="polite">
+          <div class="oled-loader__top">
+            <span class="oled-loader__msg">
+              <span class="led led--amber is-pulsing" id="loaderLed"></span>
+              <span id="loaderText">Scanning drive...</span>
+            </span>
+            <span class="oled-loader__meta" id="loaderTimer">0.0s · 0%</span>
+          </div>
+          <div class="oled-track">
+            <div class="oled-track__fill" id="loaderFill"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TACTILE HARDWARE MODE KEYCAPS (6 TABS) ==================== -->
+    <nav class="mode-deck mode-deck--6" role="tablist" aria-label="ClearDrive Tools">
+      <button type="button" class="mode-key is-active" role="tab" aria-selected="true" data-tab="tab-bloat">
+        <span class="mode-key__led"></span>
+        <span class="mode-key__num">01</span>
+        <span class="mode-key__label">C: Safe Clean</span>
+      </button>
+      <button type="button" class="mode-key" role="tab" aria-selected="false" data-tab="tab-map">
+        <span class="mode-key__led"></span>
+        <span class="mode-key__num">02</span>
+        <span class="mode-key__label">C: Space Map</span>
+      </button>
+      <button type="button" class="mode-key" role="tab" aria-selected="false" data-tab="tab-dup">
+        <span class="mode-key__led"></span>
+        <span class="mode-key__num">03</span>
+        <span class="mode-key__label">Duplicates</span>
+      </button>
+      <button type="button" class="mode-key" role="tab" aria-selected="false" data-tab="tab-big">
+        <span class="mode-key__led"></span>
+        <span class="mode-key__num">04</span>
+        <span class="mode-key__label">Big &amp; Setups</span>
+      </button>
+      <button type="button" class="mode-key" role="tab" aria-selected="false" data-tab="tab-image">
+        <span class="mode-key__led"></span>
+        <span class="mode-key__num">05</span>
+        <span class="mode-key__label">Similar Photos</span>
+      </button>
+      <button type="button" class="mode-key" role="tab" aria-selected="false" data-tab="tab-guard">
+        <span class="mode-key__led"></span>
+        <span class="mode-key__num">06</span>
+        <span class="mode-key__label">Auto-Guard</span>
+      </button>
+    </nav>
+
+    <!-- ==================== WORKSPACE PANELS ==================== -->
+    <main class="work-bay">
+      <!-- PANEL 01: WINDOWS C: DRIVE AUTO-GROWING BLOAT RESCUE -->
+      <section class="panel is-active" id="tab-bloat" role="tabpanel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Windows C: Drive Bloat Rescue</h2>
+            <p class="panel-desc">Safely cleans Windows Update cache, browser image caches (keeps all logins!), NVIDIA/AMD driver installers, temp files, dev caches, and Recycle Bin. Never deletes personal files.</p>
+          </div>
+          <div class="panel-actions">
+            <button type="button" class="hw-btn hw-btn--metal" id="rescanBloatBtn">RE-SCAN</button>
+            <button type="button" class="hw-btn hw-btn--orange" id="cleanBloatBtn">CLEAN SELECTED</button>
+          </div>
+        </div>
+
+        <div class="bloat-list" id="bloatList">
+          <div class="empty-well">Scanning Windows C: drive caches...</div>
+        </div>
+
+        <!-- Deep Windows System Space Tools (Admin Optional) -->
+        <div class="deep-tools-grid">
+          <div class="hardware-module">
+            <div class="module-head">
+              <span class="module-tag">OFFICIAL WINDOWS DISM</span>
+              <span class="module-size">3 – 15 GB POTENTIAL</span>
+            </div>
+            <h3 class="module-title">WinSxS Component Store Trim</h3>
+            <p class="module-desc">Runs Windows' official <code>DISM /StartComponentCleanup</code> to safely remove superseded update backups from <code>C:\Windows\WinSxS</code>. Requires Admin.</p>
+            <div class="btn-row">
+              <button type="button" class="hw-btn hw-btn--metal" id="dismBtn">RUN SAFE DISM CLEANUP</button>
+              <button type="button" class="hw-btn hw-btn--ghost" id="cleanmgrBtn">OFFICIAL DISK CLEANUP</button>
+            </div>
+          </div>
+
+          <div class="hardware-module">
+            <div class="module-head">
+              <span class="module-tag">SYSTEM FILE CHECK</span>
+              <span class="module-size" id="hiberSizeTag">Checking hiberfil.sys...</span>
+            </div>
+            <h3 class="module-title">Hibernation File (hiberfil.sys)</h3>
+            <p class="module-desc">Windows reserves 6–12 GB on C: for Hibernation. If you only use Sleep or Shut Down, disabling Hibernation frees gigabytes instantly (reversible anytime).</p>
+            <div class="btn-row">
+              <button type="button" class="hw-btn hw-btn--metal" id="hiberOffBtn">DISABLE HIBERNATE</button>
+              <button type="button" class="hw-btn hw-btn--ghost" id="hiberOnBtn">RE-ENABLE</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 02: READ-ONLY C: DRIVE SPACE MAP & HEAVY APPS ON C: -->
+      <section class="panel" id="tab-map" role="tabpanel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Where Did My C: Drive Go? <span class="badge-rust">READ-ONLY SAFE VIEW</span></h2>
+            <p class="panel-desc">100% read-only breakdown showing which folders and installed apps are using the most space on C:. Never deletes anything here — inspect safely in Explorer or move apps via Windows Settings.</p>
+          </div>
+          <div class="panel-actions">
+            <button type="button" class="hw-btn hw-btn--orange" id="scanMapBtn">SCAN C: SPACE MAP</button>
+            <button type="button" class="hw-btn hw-btn--metal" id="openWinAppsBtn">WINDOWS APPS (MOVE TO D:)</button>
+          </div>
+        </div>
+
+        <div class="deep-tools-grid">
+          <div class="hardware-module">
+            <div class="module-head"><span class="module-tag">TOP FOLDERS ON C: (READ-ONLY)</span></div>
+            <h3 class="module-title">Folder Space Breakdown</h3>
+            <div id="spaceMapList" class="results-well" style="max-height: 360px;">
+              <div class="empty-well">Click <strong>SCAN C: SPACE MAP</strong> to see which exact folders fill your C: drive.</div>
+            </div>
+          </div>
+
+          <div class="hardware-module">
+            <div class="module-head"><span class="module-tag">LARGEST INSTALLED APPS ON C:</span></div>
+            <h3 class="module-title">Heavy Programs on C:</h3>
+            <div id="heavyAppsList" class="results-well" style="max-height: 360px;">
+              <div class="empty-well">Click <strong>SCAN C: SPACE MAP</strong> to list the heaviest apps installed on C:.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Shadow Copy Meter & Move User Folders to D: Advisor -->
+        <div class="deep-tools-grid" style="margin-top: 16px;">
+          <div class="hardware-module">
+            <div class="module-head">
+              <span class="module-tag">HIDDEN WINDOWS SNAPSHOTS</span>
+              <span class="module-size" id="shadowSummaryTag">Checking vssadmin...</span>
+            </div>
+            <h3 class="module-title">System Restore / Shadow Copy Space</h3>
+            <p class="module-desc" id="shadowDesc">Windows System Restore points can hold 10–25 GB hidden from Explorer. Open official System Protection to cap max usage while keeping a safe restore point.</p>
+            <div class="btn-row">
+              <button type="button" class="hw-btn hw-btn--metal" id="openSysProtBtn">OPEN SYSTEM PROTECTION</button>
+            </div>
+          </div>
+
+          <div class="hardware-module">
+            <div class="module-head"><span class="module-tag">PERMANENT C: FIX · MOVE TO D:</span></div>
+            <h3 class="module-title">Relocate Downloads &amp; Videos to D:</h3>
+            <div id="userFoldersAdvisor" class="history-list" style="max-height: 150px;">
+              <div class="empty-well" style="padding:12px;">Click <strong>SCAN C: SPACE MAP</strong> to check Downloads / Videos / Pictures location.</div>
+            </div>
+            <p class="module-desc" style="font-size:11.5px;">Tip: Click <strong>OPEN</strong> on any C: folder → Right-click folder → <em>Properties → Location → Move…</em> to <code>D:\</code> so future downloads never fill C:.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 02: CZKAWKA RUST DUPLICATES (USER FOLDERS ONLY) -->
+      <section class="panel" id="tab-dup" role="tabpanel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Exact Duplicate Files <span class="badge-rust">CZKAWKA RUST ENGINE</span></h2>
+            <p class="panel-desc">Scans your personal folders (Downloads, Desktop, Documents, Pictures, Videos, Music) using BLAKE3 hashing. <strong>C:\Windows, Program Files &amp; AppData are hard-blocked</strong>. Auto-keeps 1 original and sends extra copies to the Windows Recycle Bin.</p>
+          </div>
+          <div class="panel-actions">
+            <button type="button" class="hw-btn hw-btn--ghost" id="pickDupFolderBtn">PICK FOLDER</button>
+            <button type="button" class="hw-btn hw-btn--metal" id="scanDupBtn">SCAN DUPLICATES</button>
+            <button type="button" class="hw-btn hw-btn--metal" id="scanVideoDupBtn">DUPLICATE VIDEOS</button>
+            <button type="button" class="hw-btn hw-btn--orange" id="recycleDupBtn" disabled>RECYCLE EXTRAS</button>
+          </div>
+        </div>
+        <div class="scan-scope-bar" id="dupScopeBar">Scope: Safe Personal Folders (Downloads, Desktop, Documents, Pictures, Videos, Music)</div>
+        <div class="results-well" id="dupResults">
+          <div class="empty-well">Press <strong>SCAN DUPLICATES</strong> to find wasted duplicate files safely in seconds.</div>
+        </div>
+      </section>
+
+      <!-- PANEL 03: CZKAWKA RUST BIG FILES -->
+      <section class="panel" id="tab-big" role="tabpanel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Largest Forgotten Files <span class="badge-rust">CZKAWKA RUST ENGINE</span></h2>
+            <p class="panel-desc">Instantly reveals the 40 biggest files sitting inside your personal folders (old `.iso`, `.exe` installers, screen recordings, `.zip` archives) so you can inspect or move them to Recycle Bin.</p>
+          </div>
+          <div class="panel-actions">
+            <button type="button" class="hw-btn hw-btn--ghost" id="pickBigFolderBtn">PICK FOLDER</button>
+            <button type="button" class="hw-btn hw-btn--metal" id="scanInstallersBtn">OLD DOWNLOAD SETUPS</button>
+            <button type="button" class="hw-btn hw-btn--metal" id="scanBigBtn">FIND BIG FILES</button>
+            <button type="button" class="hw-btn hw-btn--ghost" id="scanEmptyFoldersBtn">EMPTY FOLDERS</button>
+            <button type="button" class="hw-btn hw-btn--ghost" id="scanZeroFilesBtn">0-BYTE FILES</button>
+            <button type="button" class="hw-btn hw-btn--orange" id="recycleBigBtn" disabled>RECYCLE SELECTED</button>
+          </div>
+        </div>
+        <div class="scan-scope-bar" id="bigScopeBar">Scope: Safe Personal Folders (System folders strictly excluded)</div>
+        <div class="results-well" id="bigResults">
+          <div class="empty-well">Press <strong>FIND BIG FILES</strong> to see what's silently eating gigabytes on your drive.</div>
+        </div>
+      </section>
+
+      <!-- PANEL 04: CZKAWKA RUST SIMILAR PHOTOS -->
+      <section class="panel" id="tab-image" role="tabpanel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Similar &amp; Burst Photos <span class="badge-rust">CZKAWKA RUST ENGINE</span></h2>
+            <p class="panel-desc">Detects nearly identical screenshots, WhatsApp forwards, and duplicate photos in Pictures &amp; Downloads even if resized or renamed.</p>
+          </div>
+          <div class="panel-actions">
+            <button type="button" class="hw-btn hw-btn--ghost" id="pickImgFolderBtn">PICK FOLDER</button>
+            <button type="button" class="hw-btn hw-btn--metal" id="scanImgBtn">SCAN PHOTOS</button>
+            <button type="button" class="hw-btn hw-btn--orange" id="recycleImgBtn" disabled>RECYCLE SELECTED</button>
+          </div>
+        </div>
+        <div class="scan-scope-bar" id="imgScopeBar">Scope: Safe Personal Folders (Pictures, Downloads, Desktop, Documents)</div>
+        <div class="results-well" id="imgResults">
+          <div class="empty-well">Press <strong>SCAN PHOTOS</strong> to find visually similar images taking extra space.</div>
+        </div>
+      </section>
+
+      <!-- PANEL 05: AUTO-CLEAN GUARD + HISTORY + OPEN-SOURCE CREDITS -->
+      <section class="panel" id="tab-guard" role="tabpanel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Automatic C: Drive Guard</h2>
+            <p class="panel-desc">Stops your C: drive from ever filling up silently over time. Runs silently at Windows sign-in and cleans <strong>ONLY 100%-safe temporary caches</strong> whenever C: free space drops below your threshold (never touches personal files).</p>
+          </div>
+        </div>
+
+        <div class="guard-console">
+          <div class="rocker-row">
+            <div>
+              <div class="module-title">Auto-Clean on Low C: Space</div>
+              <p class="module-desc">When enabled, silently cleans Temp, Browser Caches &amp; GPU installer leftovers on Windows login if C: drops below your limit.</p>
+            </div>
+            <label class="rocker-switch" aria-label="Toggle Auto-Clean Guard">
+              <input type="checkbox" id="autoGuardToggle" />
+              <span class="rocker-track">
+                <span class="rocker-label rocker-label--off">OFF</span>
+                <span class="rocker-thumb"></span>
+                <span class="rocker-label rocker-label--on">ON</span>
+              </span>
+            </label>
+          </div>
+
+          <div class="threshold-row">
+            <label class="module-title" for="thresholdRange">Trigger Threshold: <span id="thresholdVal" class="mono-accent">25 GB FREE</span></label>
+            <input type="range" id="thresholdRange" min="10" max="100" step="5" value="25" class="hw-slider" />
+            <div class="slider-ticks"><span>10 GB</span><span>30 GB</span><span>50 GB</span><span>75 GB</span><span>100 GB</span></div>
+          </div>
+
+          <div class="panel-actions" style="justify-content: flex-start;">
+            <button type="button" class="hw-btn hw-btn--orange" id="saveGuardBtn">SAVE AUTO-GUARD</button>
+          </div>
+        </div>
+
+        <div class="hardware-module" style="margin-top: 20px;">
+          <div class="module-head">
+            <span class="module-tag">CLEANUP LEDGER</span>
+            <button type="button" class="hw-btn hw-btn--ghost hw-btn--sm" id="desktopShortcutBtn">CREATE DESKTOP SHORTCUT</button>
+          </div>
+          <h3 class="module-title">Recent Space Rescued</h3>
+          <div id="historyList" class="history-list">
+            <div class="empty-well">No cleanups logged yet.</div>
+          </div>
+        </div>
+
+        <div class="mit-credit-bar">
+          <span class="mit-credit-bar__text">
+            <strong>Open-Source Credit (MIT):</strong> File &amp; photo scanning powered by <strong>Czkawka CLI v12.0.2</strong> by Rafał Mikrut (<code>qarmin</code>) · see <code>LICENSE_CZKAWKA_MIT.txt</code>.
+          </span>
+          <button type="button" class="hw-btn hw-btn--ghost hw-btn--sm" id="openCzkawkaRepoBtn">CZKAWKA GITHUB ↗</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Tactile Status Footer -->
+    <footer class="faceplate-footer">
+      <span>CLEARDRIVE · WINDOWS C: DRIVE EDITION</span>
+      <span>ENGINE: CZKAWKA CLI 12.0.2 (MIT LICENSE · QARMIN)</span>
+      <span>100% RECYCLE BIN SAFE · ZERO TELEMETRY</span>
+    </footer>
+  </div>
+
+  <!-- Short Cleaning Note, Live Deletion Ticker & Paper Rescue Receipt Popup (Bottom-Right) -->
+  <aside class="clean-note-popup" id="cleanNotePopup" aria-live="polite" hidden>
+    <div class="clean-note-popup__head">
+      <span class="clean-note-popup__badge" id="cleanNoteBadge">CLEANING NOW</span>
+      <button type="button" class="clean-note-popup__close" id="cleanNoteCloseBtn" aria-label="Close note">✕</button>
+    </div>
+    <div class="clean-note-popup__title" id="cleanNoteTitle">Preparing safe cleanup...</div>
+    <p class="clean-note-popup__body" id="cleanNoteBody"></p>
+    <div class="live-delete-box" id="liveDeleteBox" hidden>
+      <div class="live-delete-stats" id="liveDeleteStats">0 / 0 files · 0% · Calculating ETA...</div>
+      <div class="live-delete-bar"><div class="live-delete-bar__fill" id="liveDeleteBarFill"></div></div>
+      <ul class="live-delete-ticker" id="liveDeleteTicker"></ul>
+    </div>
+    <div class="receipt-tape" id="receiptTape" hidden>
+      <div class="receipt-row"><span>C: FREE BEFORE</span><strong id="recBefore">-- GB</strong></div>
+      <div class="receipt-row"><span>C: FREE AFTER</span><strong id="recAfter">-- GB</strong></div>
+      <div class="receipt-row receipt-row--gain"><span>SPACE RESCUED</span><strong id="recGain">+0.0 MB</strong></div>
+      <button type="button" class="hw-btn hw-btn--metal hw-btn--sm" id="exportReceiptBtn" style="width:100%;margin-top:8px;">SAVE RECEIPT (.TXT)</button>
+    </div>
+  </aside>
+
+  <!-- Toast Stack -->
+  <div class="toast-stack" id="toastStack" role="status" aria-live="polite"></div>
+
+  <!-- Hardware User Guide Dialog -->
+  <dialog class="hw-dialog hw-dialog--wide" id="guideDialog" aria-labelledby="guideTitle">
+    <div class="guide-head">
+      <div>
+        <div class="module-tag">USER MANUAL · STEP-BY-STEP</div>
+        <h3 class="module-title" id="guideTitle" style="font-size: 18px; margin-top: 4px;">How to Use CLEARDRIVE Safely</h3>
+      </div>
+      <button type="button" class="hw-btn hw-btn--ghost hw-btn--sm" id="guideCloseTopBtn">✕</button>
+    </div>
+
+    <div class="guide-body">
+      <div class="guide-step">
+        <span class="guide-num">01</span>
+        <div>
+          <strong>Start with <code>01 · C: Safe Clean</code> (100% Safe)</strong>
+          <p>Click <strong>SCAN C: DRIVE</strong> (orange button), keep the safe green caches checked (Temp, Browser image caches, GPU installers, WER logs, Thumbnail cache, Recycle Bin), and click <strong>CLEAN SELECTED</strong>. Your passwords, browser logins, bookmarks, and personal files are never touched.</p>
+        </div>
+      </div>
+
+      <div class="guide-step">
+        <span class="guide-num">02</span>
+        <div>
+          <strong>Need Even More C: Space? Check <code>02 · C: Space Map</code></strong>
+          <p>100% read-only — shows the biggest folders and heaviest installed apps on <code>C:</code>. Click <strong>OPEN</strong> to inspect any folder yourself, or click <strong>WINDOWS APPS (MOVE TO D:)</strong> to safely uninstall or move heavy apps to your <code>D:</code> drive.</p>
+        </div>
+      </div>
+
+      <div class="guide-step">
+        <span class="guide-num">03</span>
+        <div>
+          <strong>Find Duplicates &amp; Old Setups (<code>03 · Duplicates</code> &amp; <code>04 · Big &amp; Setups</code>)</strong>
+          <p>Powered by Czkawka Rust Engine on your personal folders only (<code>C:\Windows</code>, <code>Program Files</code>, and <code>AppData</code> are hard-blocked). In <strong>Duplicates</strong>, 1 original is auto-marked <code>KEEP</code>. In <strong>Big &amp; Setups</strong>, try <strong>OLD DOWNLOAD SETUPS</strong> to safely clean old <code>.exe</code>/<code>.msi</code>/<code>.iso</code> installers you already installed.</p>
+        </div>
+      </div>
+
+      <div class="guide-step">
+        <span class="guide-num">04</span>
+        <div>
+          <strong>Review Photos Visually (<code>05 · Similar Photos</code>)</strong>
+          <p>Displays side-by-side thumbnails of duplicate/burst photos so you can visually check every photo before clicking <strong>RECYCLE SELECTED</strong>.</p>
+        </div>
+      </div>
+
+      <div class="guide-step">
+        <span class="guide-num">05</span>
+        <div>
+          <strong>Stop C: Filling Up Automatically (<code>06 · Auto-Guard</code>)</strong>
+          <p>Flip the <strong>Auto-Clean</strong> switch ON, set your threshold (e.g. <code>25 GB FREE</code>), and click <strong>SAVE AUTO-GUARD</strong>. Whenever <code>C:</code> gets low on Windows login, CLEARDRIVE silently cleans only 100%-safe temp/browser/GPU caches — never personal files.</p>
+        </div>
+      </div>
+
+      <div class="dlg-warning-box is-safe" style="margin-top: 4px;">
+        <strong>SAFETY GUARANTEE:</strong> Personal files are NEVER permanently deleted — CLEARDRIVE always shows a file-specific warning popup first and moves confirmed files to the <strong>Windows Recycle Bin</strong> so you can undo anytime. For official DISM WinSxS trim or Hibernation cleanup, click <strong>RESTART AS ADMIN</strong> first.
+      </div>
+    </div>
+
+    <div class="dlg-actions">
+      <button type="button" class="hw-btn hw-btn--orange" id="guideCloseBtn">GOT IT</button>
+    </div>
+  </dialog>
+
+  <!-- Hardware Smart Warning Confirm Dialog -->
+  <dialog class="hw-dialog" id="confirmDialog">
+    <div class="module-tag" id="dlgBadge" style="margin-bottom: 8px;">SAFETY CONFIRMATION</div>
+    <h3 class="module-title" id="dlgTitle">Confirm Action</h3>
+    <div class="dlg-warning-box" id="dlgWarningBox" hidden></div>
+    <p class="module-desc" id="dlgBody" style="margin-top: 8px;"></p>
+    <ul class="dlg-preview-list" id="dlgPreviewList" hidden></ul>
+    <div class="dlg-actions">
+      <button type="button" class="hw-btn hw-btn--ghost" id="dlgCancel">CANCEL — KEEP SAFE</button>
+      <button type="button" class="hw-btn hw-btn--orange" id="dlgOk">CONFIRM</button>
+    </div>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

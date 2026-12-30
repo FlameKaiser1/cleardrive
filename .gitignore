@@ -1,0 +1,34 @@
+# Environment variables, secrets & credentials (NEVER commit)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+*.snk
+*.keystore
+credentials*.json
+secrets*.json
+*token*.json
+*.secret
+
+# Local runtime data & personal history (NEVER commit)
+cache/
+logs/
+*.log
+*_state.json
+rescue_receipt_*.txt
+
+# Release archives & compiled binaries (attach these to GitHub Releases instead)
+ClearDrive.exe
+ClearDrive-Windows-Portable.zip
+*.dll
+engine/czkawka_cli.exe
+
+# Temp / OS files
+Thumbs.db
+desktop.ini
+*.bak
+*.tmp
+GITHUB_RELEASE_NOTES.md
